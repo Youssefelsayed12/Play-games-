@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ديجيتال ستور | متجر المنتجات الرقمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { inter: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #030304; color: #fff; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+        .gradient-title {
+            background: linear-gradient(135deg, #FFFFFF 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .product-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.15);
+        }
+
+        .hero-glow {
+            background: radial-gradient(circle at center, rgba(99,102,241,0.15) 0%, rgba(0,0,0,0) 70%);
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px) scale(0.98);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            filter: blur(10px);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+        .delay-400 { transition-delay: 400ms; }
+        .delay-500 { transition-delay: 500ms; }
+
+        .category-btn.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.5);
+            color: #a5b4fc;
+        }
+
+        .badge-hot {
+            background: linear-gradient(135deg, #EF4444, #F97316);
+        }
+        .badge-new {
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+        }
+        .badge-best {
+            background: linear-gradient(135deg, #F59E0B, #FBBF24);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-anim { animation: float 3s ease-in-out infinite; }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid #6366f1;
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        .toast {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .modal-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            transform: scale(0.95) translateY(10px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-overlay.open .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .star-rating { color: #FBBF24; }
+
+        .nav-blur {
+            background: rgba(3, 3, 4, 0.8);
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="font-inter overflow-x-hidden">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast fixed top-20 right-6 z-[100] glass-panel rounded-xl px-5 py-4 flex items-center gap-3 max-w-sm">
+        <div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <span class="iconify text-emerald-400" data-icon="mdi:check" data-width="18"></span>
+        </div>
+        <p id="toastMsg" class="text-sm text-slate-300">تمت الإضافة إلى السلة</p>
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cartModal" class="modal-overlay fixed inset-0 z-[90] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60" onclick="toggleCart()"></div>
+        <div class="modal-content glass-panel rounded-2xl w-full max-w-lg max-h-[80vh] overflow-hidden relative z-10">
+            <div class="flex items-center justify-between p-6 border-b border-white/5">
+                <h3 class="text-lg font-semibold">سلة المشتريات</h3>
+                <button onclick="toggleCart()" class="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors">
+                    <span class="iconify text-slate-400" data-icon="mdi:close" data-width="20"></span>
+                </button>
+            </div>
+            <div id="cartItems" class="p-6 space-y-4 overflow-y-auto max-h-[50vh]">
+                <div id="emptyCart" class="text-center py-10">
+                    <span class="iconify text-slate-600 mx-auto mb-3" data-icon="mdi:cart-outline" data-width="48"></span>
+                    <p class="text-slate-500 text-sm">سلة المشتريات فارغة</p>
+                </div>
+            </div>
+            <div id="cartFooter" class="hidden border-t border-white/5 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-slate-400">المجموع</span>
+                    <span id="cartTotal" class="text-xl font-semibold">0 ر.س</span>
+                </div>
+                <button onclick="openCheckout()" class="w-full bg-white text-black font-semibold text-sm py-3.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    إتمام الشراء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal (بيانات العميل + إتمام الطلب الحقيقي) -->
+    <div id="checkoutModal" class="modal-overlay fixed inset-0 z-[95] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70" onclick="closeCheckout()"></div>
+        <div class="modal-content glass-panel rounded-2xl w-full max-w-md overflow-hidden relative z-10">
+            <div class="flex items-center justify-between p-6 border-b border-white/5">
+                <h3 class="text-lg font-semibold">بيانات التسليم</h3>
+                <button onclick="closeCheckout()" class="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors">
+                    <span class="iconify text-slate-400" data-icon="mdi:close" data-width="20"></span>
+                </button>
+            </div>
+            <div id="checkoutBody" class="p-6 space-y-4">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">الاسم الكامل</label>
+                    <input id="coName" type="text" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">البريد الإلكتروني</label>
+                    <input id="coEmail" type="email" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    <p class="text-[11px] text-slate-500 mt-1">هيتبعت عليه رقم الطلب وهتستخدمه لمتابعة التسليم</p>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">رقم الهاتف (اختياري)</label>
+                    <input id="coPhone" type="tel" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                </div>
+                <p id="checkoutError" class="hidden text-xs text-red-400"></p>
+                <button onclick="submitOrder()" id="coSubmitBtn" class="w-full bg-white text-black font-semibold text-sm py-3.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    تأكيد الطلب
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Success Modal -->
+    <div id="orderSuccessModal" class="modal-overlay fixed inset-0 z-[96] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70" onclick="closeOrderSuccess()"></div>
+        <div class="modal-content glass-panel rounded-2xl w-full max-w-md overflow-hidden relative z-10 p-8 text-center">
+            <div class="w-14 h-14 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+                <span class="iconify text-emerald-400" data-icon="mdi:check-circle-outline" data-width="30"></span>
+            </div>
+            <h3 class="text-lg font-semibold mb-2">تم استلام طلبك بنجاح 🎉</h3>
+            <p class="text-sm text-slate-400 mb-4">احتفظ برقم الطلب ده عشان تقدر تتابع حالة التسليم:</p>
+            <div class="bg-white/5 border border-white/10 rounded-xl py-3 px-4 font-mono text-lg tracking-wider mb-6" id="orderNumberDisplay">—</div>
+            <div class="flex flex-col gap-2">
+                <a href="/track.html" id="trackOrderLink" class="w-full bg-white text-black font-semibold text-sm py-3 rounded-xl hover:bg-slate-100 transition-colors">تابع طلبك الآن</a>
+                <button onclick="closeOrderSuccess()" class="w-full glass-panel text-sm py-3 rounded-xl hover:bg-white/5 transition-colors">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Preview Modal -->
+    <div id="previewModal" class="modal-overlay fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70" onclick="closePreview()"></div>
+        <div class="modal-content glass-panel rounded-2xl w-full max-w-2xl overflow-hidden relative z-10">
+            <div id="previewContent"></div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 nav-blur border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-8">
+                <a href="#" class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-md bg-indigo-500 flex items-center justify-center">
+                        <span class="iconify text-white" data-icon="mdi:lightning-bolt" data-width="16"></span>
+                    </div>
+                    <span class="font-semibold text-sm js-store-name">ديجيتال ستور</span>
+                </a>
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="#products" class="text-sm text-slate-400 hover:text-white transition-colors">المنتجات</a>
+                    <a href="#categories" class="text-sm text-slate-400 hover:text-white transition-colors">التصنيفات</a>
+                    <a href="#features" class="text-sm text-slate-400 hover:text-white transition-colors">المميزات</a>
+                    <a href="#reviews" class="text-sm text-slate-400 hover:text-white transition-colors">التقييمات</a>
+                    <a href="#faq" class="text-sm text-slate-400 hover:text-white transition-colors">الأسئلة</a>
+                    <a href="/track.html" class="text-sm text-slate-400 hover:text-white transition-colors">تتبع طلبك</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="searchBtn" onclick="toggleSearch()" class="w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors">
+                    <span class="iconify text-slate-400" data-icon="mdi:magnify" data-width="20"></span>
+                </button>
+                <button onclick="toggleCart()" class="relative w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors">
+                    <span class="iconify text-slate-400" data-icon="mdi:cart-outline" data-width="20"></span>
+                    <span id="cartCount" class="hidden absolute -top-1 -left-1 w-5 h-5 bg-indigo-500 rounded-full text-[10px] font-semibold flex items-center justify-center">0</span>
+                </button>
+                <button class="md:hidden w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors" onclick="toggleMobile()">
+                    <span class="iconify text-slate-400" data-icon="mdi:menu" data-width="20"></span>
+                </button>
+            </div>
+        </div>
+        <!-- Search Bar -->
+        <div id="searchBar" class="hidden border-t border-white/5">
+            <div class="max-w-7xl mx-auto px-6 py-3">
+                <div class="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-2.5">
+                    <span class="iconify text-slate-500" data-icon="mdi:magnify" data-width="20"></span>
+                    <input id="searchInput" type="text" placeholder="ابحث عن منتج..." class="bg-transparent text-sm text-white placeholder-slate-500 outline-none flex-1" oninput="filterProducts()">
+                    <button onclick="toggleSearch()" class="text-slate-500 hover:text-white transition-colors">
+                        <span class="iconify" data-icon="mdi:close" data-width="18"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden border-t border-white/5">
+            <div class="px-6 py-4 space-y-3">
+                <a href="#products" class="block text-sm text-slate-400 hover:text-white transition-colors py-2" onclick="toggleMobile()">المنتجات</a>
+                <a href="#categories" class="block text-sm text-slate-400 hover:text-white transition-colors py-2" onclick="toggleMobile()">التصنيفات</a>
+                <a href="#features" class="block text-sm text-slate-400 hover:text-white transition-colors py-2" onclick="toggleMobile()">المميزات</a>
+                <a href="#reviews" class="block text-sm text-slate-400 hover:text-white transition-colors py-2" onclick="toggleMobile()">التقييمات</a>
+                <a href="#faq" class="block text-sm text-slate-400 hover:text-white transition-colors py-2" onclick="toggleMobile()">الأسئلة</a>
+                <a href="/track.html" class="block text-sm text-slate-400 hover:text-white transition-colors py-2">تتبع طلبك</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative pt-32 pb-20 md:pt-48 md:pb-32 overflow-hidden">
+        <div class="absolute inset-0 hero-glow"></div>
+        <div class="absolute top-20 right-1/4 w-72 h-72 bg-indigo-500/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
+
+        <div class="max-w-7xl mx-auto px-6 text-center relative z-10">
+            <div class="reveal">
+                <div class="inline-flex items-center gap-2 glass-panel rounded-full px-4 py-1.5 mb-8">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 relative pulse-ring"></span>
+                    <span class="text-xs text-slate-400 font-medium">أكثر من 10,000 عميل سعيد</span>
+                </div>
+            </div>
+
+            <h1 class="reveal delay-100 text-4xl md:text-7xl font-medium tracking-tight leading-[1.1] mb-6">
+                <span class="gradient-title">متجرك للمنتجات</span><br>
+                <span class="gradient-title">الرقمية المميزة</span>
+            </h1>
+
+            <p class="reveal delay-200 text-lg md:text-xl font-light text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+                اكتشف مجموعة واسعة من القوالب، الدورات، الكتب الإلكترونية، والأدوات الرقمية المصممة لإنجاح مشروعك
+            </p>
+
+            <div class="reveal delay-300 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#products" class="bg-white text-black font-semibold text-sm px-8 py-3.5 rounded-xl hover:bg-slate-100 transition-all duration-300 hover:scale-105 flex items-center gap-2">
+                    تصفح المنتجات
+                    <span class="iconify" data-icon="mdi:arrow-left" data-width="18"></span>
+                </a>
+                <a href="#features" class="glass-panel text-white font-medium text-sm px-8 py-3.5 rounded-xl hover:bg-white/5 transition-all duration-300 flex items-center gap-2">
+                    <span class="iconify text-indigo-400" data-icon="mdi:play-circle-outline" data-width="20"></span>
+                    كيف يعمل؟
+                </a>
+            </div>
+
+            <!-- Stats -->
+            <div class="reveal delay-400 grid grid-cols-3 gap-8 max-w-lg mx-auto mt-16">
+                <div>
+                    <div class="text-2xl md:text-3xl font-semibold">+500</div>
+                    <div class="text-xs text-slate-500 mt-1">منتج رقمي</div>
+                </div>
+                <div>
+                    <div class="text-2xl md:text-3xl font-semibold">+10K</div>
+                    <div class="text-xs text-slate-500 mt-1">عميل نشط</div>
+                </div>
+                <div>
+                    <div class="text-2xl md:text-3xl font-semibold">4.9</div>
+                    <div class="text-xs text-slate-500 mt-1">تقييم متوسط</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section id="categories" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-12 reveal">
+                <span class="text-xs font-medium text-indigo-400 tracking-wide uppercase">التصنيفات</span>
+                <h2 class="text-2xl md:text-4xl font-medium tracking-tight mt-3 gradient-title">تصفح حسب التصنيف</h2>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 reveal delay-100">
+                <button onclick="setCategory('all')" class="category-btn active glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="all">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-indigo-400" data-icon="mdi:apps" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">الكل</div>
+                    <div class="text-xs text-slate-500 mt-1">500+ منتج</div>
+                </button>
+                <button onclick="setCategory('templates')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="templates">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-purple-400" data-icon="mdi:palette-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">قوالب</div>
+                    <div class="text-xs text-slate-500 mt-1">180+ منتج</div>
+                </button>
+                <button onclick="setCategory('courses')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="courses">
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-blue-400" data-icon="mdi:school-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">دورات</div>
+                    <div class="text-xs text-slate-500 mt-1">120+ منتج</div>
+                </button>
+                <button onclick="setCategory('ebooks')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="ebooks">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-emerald-400" data-icon="mdi:book-open-page-variant-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">كتب إلكترونية</div>
+                    <div class="text-xs text-slate-500 mt-1">90+ منتج</div>
+                </button>
+                <button onclick="setCategory('tools')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="tools">
+                    <div class="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-orange-400" data-icon="mdi:wrench-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">أدوات</div>
+                    <div class="text-xs text-slate-500 mt-1">60+ منتج</div>
+                </button>
+                <button onclick="setCategory('graphics')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="graphics">
+                    <div class="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-pink-400" data-icon="mdi:image-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">جرافيك</div>
+                    <div class="text-xs text-slate-500 mt-1">75+ منتج</div>
+                </button>
+                <button onclick="setCategory('audio')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="audio">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-cyan-400" data-icon="mdi:music-note-outline" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">صوتيات</div>
+                    <div class="text-xs text-slate-500 mt-1">40+ منتج</div>
+                </button>
+                <button onclick="setCategory('software')" class="category-btn glass-panel rounded-2xl p-6 text-center hover:bg-white/5 transition-all duration-300 group" data-cat="software">
+                    <div class="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-red-400" data-icon="mdi:code-braces" data-width="24"></span>
+                    </div>
+                    <div class="text-sm font-medium">برمجيات</div>
+                    <div class="text-xs text-slate-500 mt-1">35+ منتج</div>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products Section -->
+    <section id="products" class="py-24 relative">
+        <div class="absolute inset-0 hero-glow opacity-30"></div>
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4 reveal">
+                <div>
+                    <span class="text-xs font-medium text-indigo-400 tracking-wide uppercase">المتجر</span>
+                    <h2 class="text-2xl md:text-4xl font-medium tracking-tight mt-3 gradient-title">أحدث المنتجات</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select id="sortSelect" onchange="sortProducts()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-300 outline-none cursor-pointer">
+                        <option value="newest">الأحدث</option>
+                        <option value="price-low">السعر: الأقل</option>
+                        <option value="price-high">السعر: الأعلى</option>
+                        <option value="rating">التقييم</option>
+                        <option value="sales">الأكثر مبيعاً</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Products will be injected by JS -->
+            </div>
+
+            <div id="noResults" class="hidden text-center py-20">
+                <span class="iconify text-slate-600 mx-auto mb-4" data-icon="mdi:package-variant-remove" data-width="56"></span>
+                <p class="text-slate-500">لا توجد منتجات تطابق بحثك</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-24">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-xs font-medium text-indigo-400 tracking-wide uppercase">لماذا نحن</span>
+                <h2 class="text-2xl md:text-4xl font-medium tracking-tight mt-3 gradient-title">مميزات تجعلنا مختلفين</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="reveal delay-100 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-indigo-400" data-icon="mdi:flash-outline" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">تحميل فوري</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">احصل على منتجك الرقمي فوراً بعد الدفع. لا حاجة للانتظار، التحميل يبدأ تلقائياً.</p>
+                </div>
+                <div class="reveal delay-200 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-emerald-400" data-icon="mdi:shield-check-outline" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">ضمان استرداد</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">ضمان استرداد كامل خلال 30 يوماً إذا لم تكن راضياً عن المنتج. بدون أسئلة.</p>
+                </div>
+                <div class="reveal delay-300 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-purple-400" data-icon="mdi:update" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">تحديثات مجانية</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">احصل على جميع التحديثات المستقبلية للمنتج مجاناً. نشعر بمسؤولية تجاه عملائنا.</p>
+                </div>
+                <div class="reveal delay-100 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-blue-400" data-icon="mdi:headset" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">دعم فني 24/7</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">فريق دعم متخصص جاهز لمساعدتك على مدار الساعة عبر الدردشة والبريد الإلكتروني.</p>
+                </div>
+                <div class="reveal delay-200 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-orange-400" data-icon="mdi:lock-outline" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">دفع آمن</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">جميع المعاملات مشفرة ومؤمنة بأحدث تقنيات الحماية. ندعم بطاقات الائتمان والمحافظ الرقمية.</p>
+                </div>
+                <div class="reveal delay-300 glass-panel rounded-2xl p-8 hover:bg-white/5 transition-all duration-300 group">
+                    <div class="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                        <span class="iconify text-pink-400" data-icon="mdi:account-group-outline" data-width="24"></span>
+                    </div>
+                    <h3 class="text-lg font-medium mb-3">مجتمع حصري</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">انضم لمجتمعنا الحصري من المبدعين وتبادل الخبرات والأفكار مع محترفين من مختلف المجالات.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Special Offer Banner -->
+    <section class="py-16">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="reveal relative overflow-hidden rounded-2xl" style="background: linear-gradient(135deg, rgba(99,102,241,0.2) 0%, rgba(168,85,247,0.2) 50%, rgba(99,102,241,0.1) 100%); border: 1px solid rgba(99,102,241,0.2);">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
+                <div class="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl"></div>
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between p-8 md:p-12 gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 mb-4">
+                            <span class="iconify text-yellow-400" data-icon="mdi:fire" data-width="14"></span>
+                            <span class="text-xs font-medium text-yellow-300">عرض محدود</span>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-medium mb-2">خصم 40% على جميع الدورات</h3>
+                        <p class="text-slate-400 text-sm">استخدم كود <span class="text-indigo-300 font-mono bg-white/10 px-2 py-0.5 rounded">LEARN40</span> عند الدفع</p>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div id="countdown" class="flex items-center gap-3 mb-4">
+                            <div class="text-center">
+                                <div id="cd-hours" class="text-2xl font-semibold bg-white/10 rounded-lg w-14 h-14 flex items-center justify-center">23</div>
+                                <span class="text-[10px] text-slate-500 mt-1 block">ساعة</span>
+                            </div>
+                            <span class="text-slate-500 text-xl">:</span>
+                            <div class="text-center">
+                                <div id="cd-mins" class="text-2xl font-semibold bg-white/10 rounded-lg w-14 h-14 flex items-center justify-center">59</div>
+                                <span class="text-[10px] text-slate-500 mt-1 block">دقيقة</span>
+                            </div>
+                            <span class="text-slate-500 text-xl">:</span>
+                            <div class="text-center">
+                                <div id="cd-secs" class="text-2xl font-semibold bg-white/10 rounded-lg w-14 h-14 flex items-center justify-center">59</div>
+                                <span class="text-[10px] text-slate-500 mt-1 block">ثانية</span>
+                            </div>
+                        </div>
+                        <a href="#products" class="block bg-white text-black font-semibold text-sm px-8 py-3 rounded-xl hover:bg-slate-100 transition-colors text-center">
+                            استفد من العرض
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section id="reviews" class="py-24">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-12 reveal">
+                <span class="text-xs font-medium text-indigo-400 tracking-wide uppercase">آراء العملاء</span>
+                <h2 class="text-2xl md:text-4xl font-medium tracking-tight mt-3 gradient-title">ماذا يقول عملاؤنا</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="reveal delay-100 glass-panel rounded-2xl p-6 hover:bg-white/5 transition-all duration-300">
+                    <div class="star-rating flex gap-0.5 mb-4">
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-5">"قوالب احترافية جداً وسرعة التحميل ممتازة. استخدمت قالب المتجر الإلكتروني وأنهيت مشروعي خلال يومين فقط. أنصح به بشدة!"</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-sm font-semibold">أ</div>
+                        <div>
+                            <div class="text-sm font-medium">أحمد محمد</div>
+                            <div class="text-xs text-slate-500">مصمم ويب</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal delay-200 glass-panel rounded-2xl p-6 hover:bg-white/5 transition-all duration-300">
+                    <div class="star-rating flex gap-0.5 mb-4">
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-5">"الدورة التدريبية في التسويق الرقمي كانت شاملة وعملية. المحتوى محدّث والحالات الدراسية واقعية. استثمار يستحق كل ريال."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-sm font-semibold">ن</div>
+                        <div>
+                            <div class="text-sm font-medium">نورة العلي</div>
+                            <div class="text-xs text-slate-500">مسوّقة رقمية</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal delay-300 glass-panel rounded-2xl p-6 hover:bg-white/5 transition-all duration-300">
+                    <div class="star-rating flex gap-0.5 mb-4">
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star" data-width="16"></span>
+                        <span class="iconify" data-icon="mdi:star-half-full" data-width="16"></span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-5">"حزمة الأيقونات والرسوميات وفرت عليّ ساعات من العمل. الجودة عالية والأسعار معقولة جداً مقارنة بالمنصات الأخرى."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 flex items-center justify-center text-sm font-semibold">خ</div>
+                        <div>
+                            <div class="text-sm font-medium">خالد السعيد</div>
+                            <div class="text-xs text-slate-500">مصمم جرافيك</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-24">
+        <div class="max-w-3xl mx-auto px-6">
+            <div class="text-center mb-12 reveal">
+                <span class="text-xs font-medium text-indigo-400 tracking-wide uppercase">مساعدة</span>
+                <h2 class="text-2xl md:text-4xl font-medium tracking-tight mt-3 gradient-title">الأسئلة الشائعة</h2>
+            </div>
+            <div class="space-y-3 reveal delay-100">
+                <div class="faq-item glass-panel rounded-xl overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-5 text-right">
+                        <span class="text-sm font-medium">كيف يتم تسليم المنتج الرقمي؟</span>
+                        <span class="iconify text-slate-500 transition-transform duration-300 flex-shrink-0 mr-4" data-icon="mdi:chevron-down" data-width="20"></span>
+                    </button>
+                    <div class="faq-answer hidden px-5 pb-5">
+                        <p class="text-sm text-slate-400 leading-relaxed">بعد إتمام عملية الدفع بنجاح، سيتم توجيهك مباشرة إلى صفحة التحميل. كما ستصلك رسالة بريد إلكتروني تحتوي على رابط التحميل الذي يعمل لمدة 72 ساعة.</p>
+                    </div>
+                </div>
+                <div class="faq-item glass-panel rounded-xl overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-5 text-right">
+                        <span class="text-sm font-medium">هل يمكنني طلب استرداد المبلغ؟</span>
+                        <span class="iconify text-slate-500 transition-transform duration-300 flex-shrink-0 mr-4" data-icon="mdi:chevron-down" data-width="20"></span>
+                    </button>
+                    <div class="faq-answer hidden px-5 pb-5">
+                        <p class="text-sm text-slate-400 leading-relaxed">نعم، نوفر ضمان استرداد كامل خلال 30 يوماً من تاريخ الشراء. يمكنك تقديم طلب الاسترداد من صفحة الطلب الخاص بك أو عبر التواصل مع فريق الدعم.</p>
+                    </div>
+                </div>
+                <div class="faq-item glass-panel rounded-xl overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-5 text-right">
+                        <span class="text-sm font-medium">هل التحديثات المستقبلية مجانية؟</span>
+                        <span class="iconify text-slate-500 transition-transform duration-300 flex-shrink-0 mr-4" data-icon="mdi:chevron-down" data-width="20"></span>
+                    </button>
+                    <div class="faq-answer hidden px-5 pb-5">
+                        <p class="text-sm text-slate-400 leading-relaxed">بالتأكيد! جميع التحديثات المستقبلية للمنتج الذي اشتريته ستكون مجانية تماماً. ستصلك إشعار تلقائي عند توفر أي تحديث جديد.</p>
+                    </div>
+                </div>
+                <div class="faq-item glass-panel rounded-xl overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-5 text-right">
+                        <span class="text-sm font-medium">ما طرق الدفع المتاحة؟</span>
+                        <span class="iconify text-slate-500 transition-transform duration-300 flex-shrink-0 mr-4" data-icon="mdi:chevron-down" data-width="20"></span>
+                    </button>
+                    <div class="faq-answer hidden px-5 pb-5">
+                        <p class="text-sm text-slate-400 leading-relaxed">نقبل الدفع عبر بطاقات الائتمان (فيزا، ماستركارد)، مدى، Apple Pay، وكذلك المحافظ الرقمية مثل STC Pay وتمارا للتقسيط.</p>
+                    </div>
+                </div>
+                <div class="faq-item glass-panel rounded-xl overflow-hidden">
+                    <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-5 text-right">
+                        <span class="text-sm font-medium">هل يمكنني استخدام المنتجات في مشاريع تجارية؟</span>
+                        <span class="iconify text-slate-500 transition-transform duration-300 flex-shrink-0 mr-4" data-icon="mdi:chevron-down" data-width="20"></span>
+                    </button>
+                    <div class="faq-answer hidden px-5 pb-5">
+                        <p class="text-sm text-slate-400 leading-relaxed">نعم، جميع منتجاتنا تأتي برخصة تجارية تسمح باستخدامها في مشاريع شخصية وتجارية. الرخصة التفصيلية مرفقة مع كل منتج.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="py-24">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="reveal glass-panel rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-indigo-500/10 rounded-full blur-3xl"></div>
+                <div class="relative z-10">
+                    <span class="iconify text-indigo-400 mx-auto mb-4" data-icon="mdi:email-newsletter" data-width="40"></span>
+                    <h2 class="text-2xl md:text-3xl font-medium tracking-tight mb-3 gradient-title">اشترك في النشرة البريدية</h2>
+                    <p class="text-slate-400 text-sm mb-8 max-w-md mx-auto">احصل على أحدث المنتجات والعروض الحصرية مباشرة في بريدك الإلكتروني</p>
+                    <form onsubmit="subscribe(event)" class="flex flex-col sm:flex-row items-center gap-3 max-w-md mx-auto">
+                        <input type="email" id="emailInput" placeholder="بريدك الإلكتروني" required class="flex-1 w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500/50 transition-colors">
+                        <button type="submit" class="w-full sm:w-auto bg-white text-black font-semibold text-sm px-6 py-3 rounded-xl hover:bg-slate-100 transition-colors flex-shrink-0">اشترك الآن</button>
+                    </form>
+                    <p id="subscribeMsg" class="hidden text-xs text-emerald-400 mt-3">✓ تم الاشتراك بنجاح!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-16">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
+                <div class="col-span-2 md:col-span-1">
+                    <a href="#" class="flex items-center gap-2.5 mb-4">
+                        <div class="w-7 h-7 rounded-md bg-indigo-500 flex items-center justify-center">
+                            <span class="iconify text-white" data-icon="mdi:lightning-bolt" data-width="16"></span>
+                        </div>
+                        <span class="font-semibold text-sm js-store-name">ديجيتال ستور</span>
+                    </a>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">متجرك الأول للمنتجات الرقمية عالية الجودة. نساعدك على بناء مشروعك الرقمي بأفضل الأدوات.</p>
+                    <div class="flex items-center gap-3">
+                        <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors">
+                            <span class="iconify text-slate-400" data-icon="mdi:twitter" data-width="16"></span>
+                        </a>
+                        <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors">
+                            <span class="iconify text-slate-400" data-icon="mdi:instagram" data-width="16"></span>
+                        </a>
+                        <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors">
+                            <span class="iconify text-slate-400" data-icon="mdi:youtube" data-width="16"></span>
+                        </a>
+                        <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors">
+                            <span class="iconify text-slate-400" data-icon="mdi:linkedin" data-width="16"></span>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-medium text-slate-300 uppercase tracking-wider mb-4">المنتجات</h4>
+                    <ul class="space-y-2.5">
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">القوالب</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">الدورات التدريبية</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">الكتب الإلكترونية</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">الأدوات والبرمجيات</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-medium text-slate-300 uppercase tracking-wider mb-4">الشركة</h4>
+                    <ul class="space-y-2.5">
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">من نحن</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">المدونة</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">تواصل معنا</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">الانضمام كبائع</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-medium text-slate-300 uppercase tracking-wider mb-4">الدعم</h4>
+                    <ul class="space-y-2.5">
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">مركز المساعدة</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">شروط الاستخدام</a></li>
+                        <li><a href="#" class="text-xs text-slate-500 hover:text-white transition-colors">سياسة الاسترداد</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                <p class="text-xs text-slate-600">© 2026 ديجيتال ستور. جميع الحقوق محفوظة.</p>
+                <div class="flex items-center gap-4">
+                    <span class="iconify text-slate-600" data-icon="mdi:credit-card-outline" data-width="24"></span>
+                    <span class="iconify text-slate-600" data-icon="mdi:apple" data-width="20"></span>
+                    <span class="iconify text-slate-600" data-icon="mdi:wallet-outline" data-width="24"></span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ============================================================================
+        // 🔗 مكان التوصيل بالسيرفر — لما تجيب رابط السيرفر بتاعك حطه هنا بين علامتي التنصيص
+        // مثال: const API_BASE = 'https://my-store-api.onrender.com';
+        // سيبها فاضية لو السيرفر هيتحط في نفس مكان الصفحة دي بالظبط
+        // ============================================================================
+        const API_BASE = '';
+
+        // Product Data — يتم تحميلها الآن من السيرفر الحقيقي (SQLite) بدل بيانات ثابتة
+        let products = [];
+
+        async function loadProducts() {
+            try {
+                const res = await fetch(API_BASE + '/api/products');
+                products = await res.json();
+                renderProducts();
+            } catch (e) {
+                console.error('تعذر تحميل المنتجات من السيرفر', e);
+            }
+        }
+
+        async function loadSettings() {
+            try {
+                const res = await fetch(API_BASE + '/api/settings');
+                const s = await res.json();
+                if (s.store_name) document.querySelectorAll('.js-store-name').forEach(el => el.textContent = s.store_name);
+                if (s.discount_code) document.querySelectorAll('.js-discount-code').forEach(el => el.textContent = s.discount_code);
+                if (s.banner_text) document.querySelectorAll('.js-banner-text').forEach(el => el.textContent = s.banner_text);
+            } catch (e) { /* اختياري */ }
+        }
+
+        let cart = [];
+        let currentCategory = 'all';
+        let currentSearch = '';
+
+        // Render Products
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            const noResults = document.getElementById('noResults');
+            let filtered = products.filter(p => {
+                const matchCat = currentCategory === 'all' || p.category === currentCategory;
+                const matchSearch = p.name.includes(currentSearch) || p.desc.includes(currentSearch);
+                return matchCat && matchSearch;
+            });
+
+            const sort = document.getElementById('sortSelect').value;
+            if (sort === 'price-low') filtered.sort((a, b) => a.price - b.price);
+            else if (sort === 'price-high') filtered.sort((a, b) => b.price - a.price);
+            else if (sort === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+            else if (sort === 'sales') filtered.sort((a, b) => b.sales - a.sales);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            grid.innerHTML = filtered.map((p, i) => `
+                <div class="product-card rounded-2xl overflow-hidden reveal delay-${(i % 3 + 1) * 100}" data-id="${p.id}">
+                    <div class="relative aspect-[3/2] overflow-hidden cursor-pointer" onclick="openPreview(${p.id})">
+                        <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" loading="lazy">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                        ${p.badge ? `<span class="absolute top-3 right-3 badge-${p.badge} text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">${p.badge === 'hot' ? '🔥 رائج' : p.badge === 'new' ? '✨ جديد' : '⭐ الأكثر مبيعاً'}</span>` : ''}
+                        <div class="absolute bottom-3 left-3 flex items-center gap-2">
+                            <span class="text-xs text-white/80 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-md">${getCategoryName(p.category)}</span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="star-rating flex gap-0.5">
+                                ${Array(5).fill(0).map((_, si) => `<span class="iconify" data-icon="mdi:${si < Math.floor(p.rating) ? 'star' : si < p.rating ? 'star-half-full' : 'star-outline'}" data-width="13"></span>`).join('')}
+                            </div>
+                            <span class="text-xs text-slate-500">${p.rating} (${p.sales} مبيع)</span>
+                        </div>
+                        <h3 class="text-sm font-medium mb-2 line-clamp-1 cursor-pointer hover:text-indigo-300 transition-colors" onclick="openPreview(${p.id})">${p.name}</h3>
+                        <p class="text-xs text-slate-500 mb-4 line-clamp-2">${p.desc}</p>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg font-semibold">${p.price} ر.س</span>
+                                ${p.oldPrice ? `<span class="text-xs text-slate-600 line-through">${p.oldPrice} ر.س</span>` : ''}
+                            </div>
+                            <button onclick="addToCart(${p.id})" class="flex items-center gap-1.5 bg-white/5 hover:bg-indigo-500/20 border border-white/10 hover:border-indigo-500/30 text-xs font-medium px-3.5 py-2 rounded-lg transition-all duration-300">
+                                <span class="iconify" data-icon="mdi:cart-plus" data-width="15"></span>
+                                أضف
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            setTimeout(() => {
+                document.querySelectorAll('#productsGrid .reveal').forEach(el => el.classList.add('active'));
+            }, 50);
+        }
+
+        function getCategoryName(cat) {
+            const names = { templates: 'قوالب', courses: 'دورات', ebooks: 'كتب', tools: 'أدوات', graphics: 'جرافيك', audio: 'صوتيات', software: 'برمجيات' };
+            return names[cat] || cat;
+        }
+
+        // Category Filter
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.category-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.cat === cat);
+            });
+            renderProducts();
+        }
+
+        // Search
+        function filterProducts() {
+            currentSearch = document.getElementById('searchInput').value;
+            renderProducts();
+        }
+
+        // Sort
+        function sortProducts() { renderProducts(); }
+
+        // Cart Functions
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existing = cart.find(c => c.id === id);
+            if (existing) {
+                showToast('المنتج موجود بالفعل في السلة');
+                return;
+            }
+            cart.push({ ...product, qty: 1 });
+            updateCartUI();
+            showToast(`تمت إضافة "${product.name}" إلى السلة`);
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(c => c.id !== id);
+            updateCartUI();
+            renderCartItems();
+        }
+
+        function updateCartUI() {
+            const count = cart.length;
+            const countEl = document.getElementById('cartCount');
+            if (count > 0) {
+                countEl.classList.remove('hidden');
+                countEl.classList.add('flex');
+                countEl.textContent = count;
+            } else {
+                countEl.classList.add('hidden');
+                countEl.classList.remove('flex');
+            }
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cartItems');
+            const footer = document.getElementById('cartFooter');
+
+            if (cart.length === 0) {
+                container.innerHTML = `<div id="emptyCart" class="text-center py-10">
+                    <span class="iconify text-slate-600 mx-auto mb-3" data-icon="mdi:cart-outline" data-width="48"></span>
+                    <p class="text-slate-500 text-sm">سلة المشتريات فارغة</p>
+                </div>`;
+                footer.classList.add('hidden');
+                return;
+            }
+
+            footer.classList.remove('hidden');
+            const total = cart.reduce((s, c) => s + c.price, 0);
+            document.getElementById('cartTotal').textContent = total + ' ر.س';
+
+            container.innerHTML = cart.map(c => `
+                <div class="flex items-center gap-4 p-3 rounded-xl bg-white/3 hover:bg-white/5 transition-colors">
+                    <img src="${c.image}" class="w-16 h-12 object-cover rounded-lg flex-shrink-0" alt="">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-medium truncate">${c.name}</h4>
+                        <p class="text-xs text-indigo-400 font-medium mt-0.5">${c.price} ر.س</p>
+                    </div>
+                    <button onclick="removeFromCart(${c.id})" class="w-7 h-7 rounded-lg hover:bg-red-500/10 flex items-center justify-center transition-colors flex-shrink-0">
+                        <span class="iconify text-slate-500 hover:text-red-400" data-icon="mdi:delete-outline" data-width="16"></span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleCart() {
+            const modal = document.getElementById('cartModal');
+            modal.classList.toggle('open');
+            if (modal.classList.contains('open')) renderCartItems();
+        }
+
+        // Real checkout flow — يبعت الطلب فعلياً للسيرفر ويحفظه في قاعدة البيانات
+        function openCheckout() {
+            if (cart.length === 0) return;
+            document.getElementById('cartModal').classList.remove('open');
+            document.getElementById('checkoutModal').classList.add('open');
+        }
+
+        function closeCheckout() {
+            document.getElementById('checkoutModal').classList.remove('open');
+        }
+
+        async function submitOrder() {
+            const name = document.getElementById('coName').value.trim();
+            const email = document.getElementById('coEmail').value.trim();
+            const phone = document.getElementById('coPhone').value.trim();
+            const errEl = document.getElementById('checkoutError');
+            const btn = document.getElementById('coSubmitBtn');
+
+            if (!name || !email) {
+                errEl.textContent = 'برجاء إدخال الاسم والبريد الإلكتروني';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            btn.disabled = true;
+            btn.textContent = 'جاري إرسال الطلب...';
+
+            try {
+                const res = await fetch(API_BASE + '/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_name: name,
+                        customer_email: email,
+                        customer_phone: phone,
+                        items: cart.map(c => ({ id: c.id }))
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'حدث خطأ');
+
+                closeCheckout();
+                cart = [];
+                updateCartUI();
+                document.getElementById('orderNumberDisplay').textContent = data.order_number;
+                document.getElementById('trackOrderLink').href = `/track.html?order=${encodeURIComponent(data.order_number)}&email=${encodeURIComponent(email)}`;
+                document.getElementById('orderSuccessModal').classList.add('open');
+            } catch (e) {
+                errEl.textContent = e.message || 'تعذر إتمام الطلب، حاول مرة أخرى';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'تأكيد الطلب';
+            }
+        }
+
+        function closeOrderSuccess() {
+            document.getElementById('orderSuccessModal').classList.remove('open');
+        }
+
+        // Product Preview
+        function openPreview(id) {
+            const p = products.find(pr => pr.id === id);
+            const modal = document.getElementById('previewModal');
+            document.getElementById('previewContent').innerHTML = `
+                <img src="${p.image}" class="w-full aspect-[2/1] object-cover" alt="">
+                <div class="p-6 md:p-8">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="text-xs bg-white/5 border border-white/10 px-2.5 py-1 rounded-full text-slate-400">${getCategoryName(p.category)}</span>
+                        ${p.badge ? `<span class="badge-${p.badge} text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">${p.badge === 'hot' ? '🔥 رائج' : p.badge === 'new' ? '✨ جديد' : '⭐ الأكثر مبيعاً'}</span>` : ''}
+                    </div>
+                    <h2 class="text-xl md:text-2xl font-medium mb-2">${p.name}</h2>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="star-rating flex gap-0.5">
+                            ${Array(5).fill(0).map((_, si) => `<span class="iconify" data-icon="mdi:${si < Math.floor(p.rating) ? 'star' : si < p.rating ? 'star-half-full' : 'star-outline'}" data-width="15"></span>`).join('')}
+                        </div>
+                        <span class="text-sm text-slate-400">${p.rating}</span>
+                        <span class="text-xs text-slate-600">•</span>
+                        <span class="text-xs text-slate-500">${p.sales} مبيع</span>
+                    </div>
+                    <p class="text-sm text-slate-400 leading-relaxed mb-5">${p.desc}</p>
+                    <div class="grid grid-cols-2 gap-2 mb-6">
+                        ${p.features.map(f => `<div class="flex items-center gap-2 text-xs text-slate-300"><span class="iconify text-emerald-400" data-icon="mdi:check-circle" data-width="14"></span>${f}</div>`).join('')}
+                    </div>
+                    <div class="flex items-center justify-between pt-5 border-t border-white/5">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl font-semibold">${p.price} ر.س</span>
+                            ${p.oldPrice ? `<span class="text-sm text-slate-600 line-through">${p.oldPrice} ر.س</span>` : ''}
+                            ${p.oldPrice ? `<span class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">وفر ${p.oldPrice - p.price} ر.س</span>` : ''}
+                        </div>
+                        <button onclick="addToCart(${p.id}); closePreview();" class="bg-white text-black font-semibold text-sm px-6 py-3 rounded-xl hover:bg-slate-100 transition-colors flex items-center gap-2">
+                            <span class="iconify" data-icon="mdi:cart-plus" data-width="18"></span>
+                            أضف للسلة
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.classList.add('open');
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.remove('open');
+        }
+
+        // Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Toggle Functions
+        function toggleSearch() {
+            const bar = document.getElementById('searchBar');
+            bar.classList.toggle('hidden');
+            if (!bar.classList.contains('hidden')) {
+                document.getElementById('searchInput').focus();
+            } else {
+                document.getElementById('searchInput').value = '';
+                currentSearch = '';
+                renderProducts();
+            }
+        }
+
+        function toggleMobile() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        }
+
+        // FAQ
+        function toggleFaq(btn) {
+            const answer = btn.nextElementSibling;
+            const icon = btn.querySelector('.iconify');
+            const isOpen = !answer.classList.contains('hidden');
+
+            // Close all
+            document.querySelectorAll('.faq-answer').forEach(a => a.classList.add('hidden'));
+            document.querySelectorAll('.faq-item .iconify').forEach(i => i.style.transform = 'rotate(0deg)');
+
+            if (!isOpen) {
+                answer.classList.remove('hidden');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Subscribe
+        function subscribe(e) {
+            e.preventDefault();
+            document.getElementById('subscribeMsg').classList.remove('hidden');
+            document.getElementById('emailInput').value = '';
+            setTimeout(() => document.getElementById('subscribeMsg').classList.add('hidden'), 4000);
+        }
+
+        // Countdown
+        function startCountdown() {
+            let total = 23 * 3600 + 59 * 60 + 59;
+            setInterval(() => {
+                total--;
+                if (total <= 0) total = 86399;
+                const h = Math.floor(total / 3600);
+                const m = Math.floor((total % 3600) / 60);
+                const s = total % 60;
+                document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
+                document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
+                document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
+            }, 1000);
+        }
+
+        // Scroll Reveal
+        function initReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                e.preventDefault();
+                const target = document.querySelector(a.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProducts();
+            loadSettings();
+            initReveal();
+            startCountdown();
+        });
+    </script>
+</body>
+</html>

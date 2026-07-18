@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تتبع الطلب والدعم الفني | ديجيتال ستور</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #030304; color: #fff; }
+    .glass-panel { background: rgba(255,255,255,0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08); }
+    .status-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:999px; font-size:12px; font-weight:600; }
+    .status-pending { background: rgba(251,191,36,0.15); color:#fbbf24; }
+    .status-processing { background: rgba(99,102,241,0.15); color:#a5b4fc; }
+    .status-delivered { background: rgba(16,185,129,0.15); color:#34d399; }
+    .status-cancelled { background: rgba(239,68,68,0.15); color:#f87171; }
+    .tab-btn.active { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.5); color:#a5b4fc; }
+</style>
+</head>
+<body class="font-inter min-h-screen">
+
+    <nav class="border-b border-white/5">
+        <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-md bg-indigo-500 flex items-center justify-center">
+                    <span class="iconify text-white" data-icon="mdi:lightning-bolt" data-width="16"></span>
+                </div>
+                <span class="font-semibold text-sm">ديجيتال ستور</span>
+            </a>
+            <a href="/" class="text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-1.5">
+                <span class="iconify" data-icon="mdi:arrow-right" data-width="16"></span>
+                رجوع للمتجر
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-2xl mx-auto px-6 py-12">
+        <h1 class="text-2xl font-medium mb-2">تتبع طلبك والدعم الفني</h1>
+        <p class="text-sm text-slate-500 mb-8">اعرف حالة طلبك، حمّل منتجاتك بعد التسليم، أو افتح تذكرة دعم فني.</p>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-6">
+            <button id="tabOrderBtn" onclick="switchTab('order')" class="tab-btn active glass-panel px-5 py-2.5 rounded-xl text-sm font-medium transition-colors">تتبع الطلب</button>
+            <button id="tabSupportBtn" onclick="switchTab('support')" class="tab-btn glass-panel px-5 py-2.5 rounded-xl text-sm font-medium transition-colors">الدعم الفني</button>
+        </div>
+
+        <!-- Order Tracking Tab -->
+        <div id="orderTab">
+            <div class="glass-panel rounded-2xl p-6 mb-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">رقم الطلب</label>
+                        <input id="ordNumber" placeholder="ORD-XXXXXXXX" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">البريد الإلكتروني</label>
+                        <input id="ordEmail" placeholder="you@email.com" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                </div>
+                <button onclick="trackOrder()" class="w-full bg-white text-black font-semibold text-sm py-3 rounded-xl hover:bg-slate-100 transition-colors">تحقق من الطلب</button>
+                <p id="orderErr" class="hidden text-xs text-red-400 mt-3"></p>
+            </div>
+            <div id="orderResult"></div>
+        </div>
+
+        <!-- Support Tab -->
+        <div id="supportTab" class="hidden">
+            <div class="flex gap-2 mb-6">
+                <button id="stNewBtn" onclick="switchSupportMode('new')" class="tab-btn active glass-panel px-4 py-2 rounded-lg text-xs font-medium">تذكرة جديدة</button>
+                <button id="stTrackBtn" onclick="switchSupportMode('track')" class="tab-btn glass-panel px-4 py-2 rounded-lg text-xs font-medium">متابعة تذكرة</button>
+            </div>
+
+            <!-- New ticket -->
+            <div id="supportNew" class="glass-panel rounded-2xl p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">الاسم</label>
+                        <input id="tkName" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">البريد الإلكتروني</label>
+                        <input id="tkEmail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">رقم الطلب (اختياري)</label>
+                    <input id="tkOrder" placeholder="ORD-XXXXXXXX" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">الموضوع</label>
+                    <input id="tkSubject" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1.5">الرسالة</label>
+                    <textarea id="tkMessage" rows="4" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50 resize-none"></textarea>
+                </div>
+                <button onclick="createTicket()" class="w-full bg-white text-black font-semibold text-sm py-3 rounded-xl hover:bg-slate-100 transition-colors">إرسال التذكرة</button>
+                <p id="tkErr" class="hidden text-xs text-red-400"></p>
+                <div id="tkSuccess" class="hidden bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 text-sm text-emerald-300"></div>
+            </div>
+
+            <!-- Track existing ticket -->
+            <div id="supportTrack" class="hidden glass-panel rounded-2xl p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">رقم التذكرة</label>
+                        <input id="stTicketNumber" placeholder="TCK-XXXXXXXX" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1.5">البريد الإلكتروني</label>
+                        <input id="stEmail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                    </div>
+                </div>
+                <button onclick="loadTicket()" class="w-full bg-white text-black font-semibold text-sm py-3 rounded-xl hover:bg-slate-100 transition-colors">عرض التذكرة</button>
+                <p id="stErr" class="hidden text-xs text-red-400"></p>
+            </div>
+            <div id="ticketResult" class="mt-6"></div>
+        </div>
+    </main>
+
+<script>
+    // ============================================================================
+    // 🔗 مكان التوصيل بالسيرفر — لما تجيب رابط السيرفر بتاعك حطه هنا بين علامتي التنصيص
+    // مثال: const API_BASE = 'https://my-store-api.onrender.com';
+    // ============================================================================
+    const API_BASE = '';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('order')) document.getElementById('ordNumber').value = params.get('order');
+    if (params.get('email')) {
+        document.getElementById('ordEmail').value = params.get('email');
+        document.getElementById('tkEmail').value = params.get('email');
+        document.getElementById('stEmail').value = params.get('email');
+    }
+
+    function switchTab(tab) {
+        document.getElementById('orderTab').classList.toggle('hidden', tab !== 'order');
+        document.getElementById('supportTab').classList.toggle('hidden', tab !== 'support');
+        document.getElementById('tabOrderBtn').classList.toggle('active', tab === 'order');
+        document.getElementById('tabSupportBtn').classList.toggle('active', tab === 'support');
+    }
+
+    function switchSupportMode(mode) {
+        document.getElementById('supportNew').classList.toggle('hidden', mode !== 'new');
+        document.getElementById('supportTrack').classList.toggle('hidden', mode !== 'track');
+        document.getElementById('stNewBtn').classList.toggle('active', mode === 'new');
+        document.getElementById('stTrackBtn').classList.toggle('active', mode === 'track');
+        document.getElementById('ticketResult').innerHTML = '';
+    }
+
+    const statusLabels = { pending: 'قيد المراجعة', processing: 'جاري التجهيز', delivered: 'تم التسليم', cancelled: 'ملغي' };
+
+    async function trackOrder() {
+        const order_number = document.getElementById('ordNumber').value.trim();
+        const email = document.getElementById('ordEmail').value.trim();
+        const errEl = document.getElementById('orderErr');
+        const resultEl = document.getElementById('orderResult');
+        resultEl.innerHTML = '';
+        if (!order_number || !email) { errEl.textContent = 'برجاء إدخال رقم الطلب والبريد الإلكتروني'; errEl.classList.remove('hidden'); return; }
+
+        try {
+            const res = await fetch(API_BASE + `/api/orders/track?order_number=${encodeURIComponent(order_number)}&email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'لم يتم العثور على الطلب');
+            errEl.classList.add('hidden');
+
+            const { order, items } = data;
+            resultEl.innerHTML = `
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <div class="text-xs text-slate-500 mb-1">رقم الطلب</div>
+                            <div class="font-mono text-sm">${order.order_number}</div>
+                        </div>
+                        <span class="status-badge status-${order.status}">${statusLabels[order.status] || order.status}</span>
+                    </div>
+                    <div class="space-y-3 mb-5">
+                        ${items.map(i => `
+                            <div class="flex items-center justify-between border-b border-white/5 pb-3">
+                                <div>
+                                    <div class="text-sm font-medium">${i.product_name}</div>
+                                    <div class="text-xs text-slate-500">${i.price} ر.س</div>
+                                </div>
+                                ${order.status === 'delivered' && i.download_url
+                                    ? `<a href="${i.download_url}" target="_blank" class="text-xs bg-white text-black font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5"><span class="iconify" data-icon="mdi:download" data-width="14"></span>تحميل</a>`
+                                    : order.status === 'delivered'
+                                        ? `<span class="text-xs text-slate-500">رابط التحميل هيوصلك بالإيميل</span>`
+                                        : `<span class="text-xs text-slate-600">غير متاح بعد</span>`
+                                }
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-slate-400">الإجمالي</span>
+                        <span class="font-semibold">${order.total} ر.س</span>
+                    </div>
+                </div>
+            `;
+        } catch (e) {
+            errEl.textContent = e.message;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    async function createTicket() {
+        const customer_name = document.getElementById('tkName').value.trim();
+        const customer_email = document.getElementById('tkEmail').value.trim();
+        const order_number = document.getElementById('tkOrder').value.trim();
+        const subject = document.getElementById('tkSubject').value.trim();
+        const message = document.getElementById('tkMessage').value.trim();
+        const errEl = document.getElementById('tkErr');
+        const successEl = document.getElementById('tkSuccess');
+        successEl.classList.add('hidden');
+
+        if (!customer_name || !customer_email || !subject || !message) {
+            errEl.textContent = 'برجاء تعبئة كل الحقول المطلوبة';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        errEl.classList.add('hidden');
+
+        try {
+            const res = await fetch(API_BASE + '/api/support', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customer_name, customer_email, order_number, subject, message })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'حدث خطأ');
+            successEl.textContent = `تم إرسال تذكرتك بنجاح ✓ رقم التذكرة: ${data.ticket_number} — احتفظ بيه لمتابعة الرد.`;
+            successEl.classList.remove('hidden');
+            document.getElementById('tkSubject').value = '';
+            document.getElementById('tkMessage').value = '';
+        } catch (e) {
+            errEl.textContent = e.message;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    async function loadTicket() {
+        const ticket_number = document.getElementById('stTicketNumber').value.trim();
+        const email = document.getElementById('stEmail').value.trim();
+        const errEl = document.getElementById('stErr');
+        const resultEl = document.getElementById('ticketResult');
+        resultEl.innerHTML = '';
+        if (!ticket_number || !email) { errEl.textContent = 'برجاء إدخال رقم التذكرة والبريد الإلكتروني'; errEl.classList.remove('hidden'); return; }
+
+        try {
+            const res = await fetch(API_BASE + `/api/support/track?ticket_number=${encodeURIComponent(ticket_number)}&email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'لم يتم العثور على التذكرة');
+            errEl.classList.add('hidden');
+
+            const { ticket, messages } = data;
+            const statusMap = { open: 'مفتوحة', answered: 'تم الرد', closed: 'مغلقة' };
+            resultEl.innerHTML = `
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="text-sm font-medium">${ticket.subject}</div>
+                            <div class="text-xs text-slate-500 font-mono mt-1">${ticket.ticket_number}</div>
+                        </div>
+                        <span class="status-badge ${ticket.status === 'answered' ? 'status-delivered' : ticket.status === 'closed' ? 'status-cancelled' : 'status-pending'}">${statusMap[ticket.status]}</span>
+                    </div>
+                    <div class="space-y-3 mb-4" id="msgList">
+                        ${messages.map(m => `
+                            <div class="rounded-xl p-3 text-sm ${m.sender === 'admin' ? 'bg-indigo-500/10 border border-indigo-500/20' : 'bg-white/5'}">
+                                <div class="text-[11px] text-slate-500 mb-1">${m.sender === 'admin' ? 'فريق الدعم' : 'أنت'}</div>
+                                ${m.message}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${ticket.status !== 'closed' ? `
+                        <div class="flex gap-2">
+                            <input id="replyMsg" placeholder="اكتب ردك..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500/50">
+                            <button onclick="sendReply('${ticket.ticket_number}', '${email.replace(/'/g, "\\'")}')" class="bg-white text-black text-sm font-semibold px-5 rounded-xl">إرسال</button>
+                        </div>
+                    ` : '<p class="text-xs text-slate-500">تم إغلاق هذه التذكرة</p>'}
+                </div>
+            `;
+        } catch (e) {
+            errEl.textContent = e.message;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    async function sendReply(ticket_number, email) {
+        const input = document.getElementById('replyMsg');
+        const message = input.value.trim();
+        if (!message) return;
+        await fetch(API_BASE + `/api/support/${ticket_number}/reply`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, message })
+        });
+        input.value = '';
+        loadTicket();
+    }
+
+    // لو جاي من رابط بعد إتمام الطلب، حمّل النتيجة مباشرة
+    if (params.get('order') && params.get('email')) trackOrder();
+</script>
+</body>
+</html>

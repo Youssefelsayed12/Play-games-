@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم | ديجيتال ستور</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #030304; color: #fff; }
+    ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background:#050505; } ::-webkit-scrollbar-thumb { background:#333; border-radius:4px; }
+    .glass-panel { background: rgba(255,255,255,0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08); }
+    .nav-item { transition: all .2s ease; }
+    .nav-item.active { background: rgba(99,102,241,0.15); color:#a5b4fc; border-color: rgba(99,102,241,0.3); }
+    .status-badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap; }
+    .status-pending { background: rgba(251,191,36,0.15); color:#fbbf24; }
+    .status-processing { background: rgba(99,102,241,0.15); color:#a5b4fc; }
+    .status-delivered { background: rgba(16,185,129,0.15); color:#34d399; }
+    .status-cancelled { background: rgba(239,68,68,0.15); color:#f87171; }
+    .status-open { background: rgba(251,191,36,0.15); color:#fbbf24; }
+    .status-answered { background: rgba(16,185,129,0.15); color:#34d399; }
+    .status-closed { background: rgba(148,163,184,0.15); color:#94a3b8; }
+    table { border-collapse: collapse; width: 100%; }
+    th { text-align: right; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; padding: 10px 12px; }
+    td { padding: 12px; font-size: 13px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .modal-overlay { opacity:0; pointer-events:none; transition: opacity .2s ease; }
+    .modal-overlay.open { opacity:1; pointer-events:auto; }
+</style>
+</head>
+<body class="font-inter min-h-screen">
+
+<!-- Login Screen -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center p-6">
+    <div class="glass-panel rounded-2xl p-8 w-full max-w-sm">
+        <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center mb-5">
+            <span class="iconify text-white" data-icon="mdi:shield-lock-outline" data-width="24"></span>
+        </div>
+        <h1 class="text-xl font-semibold mb-1">تسجيل دخول لوحة التحكم</h1>
+        <p class="text-sm text-slate-500 mb-6">للمشرفين فقط</p>
+        <div class="space-y-3">
+            <input id="loginUser" placeholder="اسم المستخدم" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500/50">
+            <input id="loginPass" type="password" placeholder="كلمة المرور" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500/50">
+            <p id="loginErr" class="hidden text-xs text-red-400"></p>
+            <button onclick="doLogin()" class="w-full bg-white text-black font-semibold text-sm py-3 rounded-xl hover:bg-slate-100 transition-colors">دخول</button>
+        </div>
+        <p class="text-[11px] text-slate-600 mt-5">بيانات افتراضية: admin / admin123 — غيّرها بعد أول دخول من صفحة الإعدادات.</p>
+    </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard" class="hidden min-h-screen flex">
+    <!-- Sidebar -->
+    <aside class="w-64 glass-panel border-l-0 border-t-0 border-b-0 p-5 flex flex-col fixed inset-y-0 right-0 z-20">
+        <div class="flex items-center gap-2.5 mb-8 px-2">
+            <div class="w-8 h-8 rounded-md bg-indigo-500 flex items-center justify-center">
+                <span class="iconify text-white" data-icon="mdi:lightning-bolt" data-width="16"></span>
+            </div>
+            <span class="font-semibold text-sm">لوحة التحكم</span>
+        </div>
+        <nav class="space-y-1 flex-1">
+            <button onclick="goto('overview')" data-tab="overview" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 border border-transparent">
+                <span class="iconify" data-icon="mdi:view-dashboard-outline" data-width="18"></span> نظرة عامة
+            </button>
+            <button onclick="goto('orders')" data-tab="orders" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 border border-transparent">
+                <span class="iconify" data-icon="mdi:package-variant-closed" data-width="18"></span> الطلبات وتسليم العملاء
+            </button>
+            <button onclick="goto('products')" data-tab="products" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 border border-transparent">
+                <span class="iconify" data-icon="mdi:shopping-outline" data-width="18"></span> المنتجات
+            </button>
+            <button onclick="goto('support')" data-tab="support" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 border border-transparent">
+                <span class="iconify" data-icon="mdi:lifebuoy" data-width="18"></span> الدعم الفني
+            </button>
+            <button onclick="goto('settings')" data-tab="settings" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 border border-transparent">
+                <span class="iconify" data-icon="mdi:cog-outline" data-width="18"></span> الإعدادات
+            </button>
+        </nav>
+        <div class="border-t border-white/5 pt-4 space-y-2">
+            <a href="/" target="_blank" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-400 hover:bg-white/5">
+                <span class="iconify" data-icon="mdi:storefront-outline" data-width="18"></span> عرض المتجر
+            </a>
+            <button onclick="doLogout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-400 hover:bg-red-500/10">
+                <span class="iconify" data-icon="mdi:logout" data-width="18"></span> تسجيل خروج
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 mr-64 p-8 max-w-6xl">
+        <!-- Overview -->
+        <section id="tab-overview">
+            <h1 class="text-xl font-semibold mb-6">نظرة عامة</h1>
+            <div id="statsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8"></div>
+        </section>
+
+        <!-- Orders -->
+        <section id="tab-orders" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-xl font-semibold">الطلبات وتسليم العملاء</h1>
+                <select id="orderStatusFilter" onchange="loadOrders()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm outline-none">
+                    <option value="">كل الحالات</option>
+                    <option value="pending">قيد المراجعة</option>
+                    <option value="processing">جاري التجهيز</option>
+                    <option value="delivered">تم التسليم</option>
+                    <option value="cancelled">ملغي</option>
+                </select>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden overflow-x-auto">
+                <table id="ordersTable"><thead><tr>
+                    <th>رقم الطلب</th><th>العميل</th><th>البريد</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th><th></th>
+                </tr></thead><tbody></tbody></table>
+            </div>
+        </section>
+
+        <!-- Products -->
+        <section id="tab-products" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-xl font-semibold">المنتجات</h1>
+                <button onclick="openProductForm()" class="bg-white text-black text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                    <span class="iconify" data-icon="mdi:plus" data-width="16"></span> منتج جديد
+                </button>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden overflow-x-auto">
+                <table id="productsTable"><thead><tr>
+                    <th>المنتج</th><th>التصنيف</th><th>السعر</th><th>المبيعات</th><th>الحالة</th><th></th>
+                </tr></thead><tbody></tbody></table>
+            </div>
+        </section>
+
+        <!-- Support -->
+        <section id="tab-support" class="hidden">
+            <h1 class="text-xl font-semibold mb-6">الدعم الفني</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 glass-panel rounded-2xl overflow-hidden">
+                    <div id="ticketsList" class="divide-y divide-white/5 max-h-[70vh] overflow-y-auto"></div>
+                </div>
+                <div class="lg:col-span-2 glass-panel rounded-2xl p-6" id="ticketDetail">
+                    <p class="text-sm text-slate-500 text-center py-16">اختر تذكرة من القائمة لعرض التفاصيل</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="tab-settings" class="hidden max-w-lg">
+            <h1 class="text-xl font-semibold mb-6">الإعدادات</h1>
+            <div class="glass-panel rounded-2xl p-6 space-y-4 mb-6">
+                <h3 class="text-sm font-medium text-slate-300 mb-2">إعدادات المتجر</h3>
+                <div><label class="text-xs text-slate-400 block mb-1.5">اسم المتجر</label><input id="setStoreName" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">العملة</label><input id="setCurrency" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">بريد التواصل</label><input id="setContactEmail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">هاتف التواصل</label><input id="setContactPhone" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">كود الخصم</label><input id="setDiscountCode" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">نص شريط العرض</label><input id="setBannerText" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <button onclick="saveSettings()" class="w-full bg-white text-black text-sm font-semibold py-3 rounded-xl">حفظ الإعدادات</button>
+                <p id="setSuccess" class="hidden text-xs text-emerald-400">تم الحفظ بنجاح ✓</p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 space-y-4">
+                <h3 class="text-sm font-medium text-slate-300 mb-2">تغيير كلمة المرور</h3>
+                <input id="newPassword" type="password" placeholder="كلمة مرور جديدة (6 أحرف على الأقل)" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none">
+                <button onclick="changePassword()" class="w-full glass-panel text-sm font-semibold py-3 rounded-xl">تحديث كلمة المرور</button>
+                <p id="pwMsg" class="hidden text-xs"></p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Product Form Modal -->
+<div id="productModal" class="modal-overlay fixed inset-0 z-[90] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/70" onclick="closeProductForm()"></div>
+    <div class="glass-panel rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto relative z-10 p-6">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-lg font-semibold" id="productFormTitle">منتج جديد</h3>
+            <button onclick="closeProductForm()" class="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center"><span class="iconify text-slate-400" data-icon="mdi:close" data-width="18"></span></button>
+        </div>
+        <div class="space-y-3">
+            <input type="hidden" id="pfId">
+            <div><label class="text-xs text-slate-400 block mb-1.5">اسم المنتج</label><input id="pfName" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-slate-400 block mb-1.5">التصنيف</label>
+                    <select id="pfCategory" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none">
+                        <option value="templates">قوالب</option><option value="courses">دورات</option><option value="ebooks">كتب</option>
+                        <option value="tools">أدوات</option><option value="graphics">جرافيك</option><option value="audio">صوتيات</option><option value="software">برمجيات</option>
+                    </select>
+                </div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">الشارة</label>
+                    <select id="pfBadge" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none">
+                        <option value="">بدون</option><option value="hot">رائج</option><option value="new">جديد</option><option value="best">الأكثر مبيعاً</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-slate-400 block mb-1.5">السعر</label><input id="pfPrice" type="number" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+                <div><label class="text-xs text-slate-400 block mb-1.5">السعر قبل الخصم</label><input id="pfOldPrice" type="number" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+            </div>
+            <div><label class="text-xs text-slate-400 block mb-1.5">رابط الصورة</label><input id="pfImage" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none"></div>
+            <div><label class="text-xs text-slate-400 block mb-1.5">الوصف</label><textarea id="pfDesc" rows="2" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none resize-none"></textarea></div>
+            <div><label class="text-xs text-slate-400 block mb-1.5">المميزات (كل ميزة في سطر)</label><textarea id="pfFeatures" rows="3" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none resize-none"></textarea></div>
+            <label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" id="pfActive" checked> منتج مفعّل (ظاهر في المتجر)</label>
+            <button onclick="saveProduct()" class="w-full bg-white text-black text-sm font-semibold py-3 rounded-xl mt-2">حفظ المنتج</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================================================================
+    // 🔗 مكان التوصيل بالسيرفر — لما تجيب رابط السيرفر بتاعك حطه هنا بين علامتي التنصيص
+    // مثال: const API_BASE = 'https://my-store-api.onrender.com';
+    // ============================================================================
+    const API_BASE = '';
+
+    let TOKEN = localStorage.getItem('admin_token') || '';
+    let currentTab = 'overview';
+    let allProducts = [];
+
+    function api(path, opts = {}) {
+        opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {});
+        return fetch(API_BASE + path, opts).then(async r => {
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(data.error || 'خطأ');
+            return data;
+        });
+    }
+
+    function showApp() {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        loadOverview();
+        loadSettingsForm();
+    }
+
+    async function doLogin() {
+        const username = document.getElementById('loginUser').value.trim();
+        const password = document.getElementById('loginPass').value;
+        const errEl = document.getElementById('loginErr');
+        try {
+            const data = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+            TOKEN = data.token;
+            localStorage.setItem('admin_token', TOKEN);
+            showApp();
+        } catch (e) {
+            errEl.textContent = e.message;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    async function doLogout() {
+        try { await api('/api/admin/logout', { method: 'POST' }); } catch (e) {}
+        localStorage.removeItem('admin_token');
+        location.reload();
+    }
+
+    function goto(tab) {
+        currentTab = tab;
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        ['overview', 'orders', 'products', 'support', 'settings'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
+        if (tab === 'overview') loadOverview();
+        if (tab === 'orders') loadOrders();
+        if (tab === 'products') loadProducts();
+        if (tab === 'support') loadTickets();
+        if (tab === 'settings') loadSettingsForm();
+    }
+
+    // ---------------- Overview ----------------
+    async function loadOverview() {
+        try {
+            const s = await api('/api/admin/stats');
+            document.getElementById('statsGrid').innerHTML = `
+                ${statCard('mdi:package-variant-closed', 'إجمالي الطلبات', s.totalOrders, 'text-indigo-400')}
+                ${statCard('mdi:clock-outline', 'قيد المراجعة', s.pending, 'text-amber-400')}
+                ${statCard('mdi:check-circle-outline', 'تم تسليمها', s.delivered, 'text-emerald-400')}
+                ${statCard('mdi:cash-multiple', 'إجمالي الإيرادات', s.revenue + ' ر.س', 'text-purple-400')}
+                ${statCard('mdi:lifebuoy', 'تذاكر دعم مفتوحة', s.openTickets, 'text-red-400')}
+                ${statCard('mdi:shopping-outline', 'عدد المنتجات', s.productCount, 'text-cyan-400')}
+            `;
+        } catch (e) { console.error(e); }
+    }
+    function statCard(icon, label, value, color) {
+        return `<div class="glass-panel rounded-2xl p-5">
+            <span class="iconify ${color} mb-3 block" data-icon="${icon}" data-width="22"></span>
+            <div class="text-2xl font-semibold">${value}</div>
+            <div class="text-xs text-slate-500 mt-1">${label}</div>
+        </div>`;
+    }
+
+    // ---------------- Orders ----------------
+    async function loadOrders() {
+        const status = document.getElementById('orderStatusFilter').value;
+        const orders = await api('/api/admin/orders' + (status ? '?status=' + status : ''));
+        const statusLabels = { pending: 'قيد المراجعة', processing: 'جاري التجهيز', delivered: 'تم التسليم', cancelled: 'ملغي' };
+        document.querySelector('#ordersTable tbody').innerHTML = orders.map(o => `
+            <tr>
+                <td class="font-mono text-xs">${o.order_number}</td>
+                <td>${o.customer_name}</td>
+                <td class="text-slate-400 text-xs">${o.customer_email}</td>
+                <td>${o.total} ر.س</td>
+                <td><span class="status-badge status-${o.status}">${statusLabels[o.status]}</span></td>
+                <td class="text-xs text-slate-500">${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+                <td>
+                    <select onchange="updateOrderStatus(${o.id}, this.value)" class="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs outline-none">
+                        <option value="pending" ${o.status==='pending'?'selected':''}>قيد المراجعة</option>
+                        <option value="processing" ${o.status==='processing'?'selected':''}>جاري التجهيز</option>
+                        <option value="delivered" ${o.status==='delivered'?'selected':''}>تم التسليم</option>
+                        <option value="cancelled" ${o.status==='cancelled'?'selected':''}>ملغي</option>
+                    </select>
+                </td>
+            </tr>
+        `).join('') || `<tr><td colspan="7" class="text-center text-slate-500 py-8">لا توجد طلبات</td></tr>`;
+    }
+
+    async function updateOrderStatus(id, status) {
+        await api(`/api/admin/orders/${id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+        loadOverview();
+    }
+
+    // ---------------- Products ----------------
+    async function loadProducts() {
+        allProducts = await api('/api/admin/products');
+        document.querySelector('#productsTable tbody').innerHTML = allProducts.map(p => `
+            <tr>
+                <td class="flex items-center gap-3">
+                    <img src="${p.image}" class="w-12 h-9 object-cover rounded-lg">
+                    <span>${p.name}</span>
+                </td>
+                <td class="text-slate-400 text-xs">${p.category}</td>
+                <td>${p.price} ر.س</td>
+                <td>${p.sales}</td>
+                <td>${p.active ? '<span class="status-badge status-delivered">مفعّل</span>' : '<span class="status-badge status-cancelled">معطّل</span>'}</td>
+                <td class="flex gap-2">
+                    <button onclick="openProductForm(${p.id})" class="text-xs text-indigo-400 hover:underline">تعديل</button>
+                    <button onclick="deleteProduct(${p.id})" class="text-xs text-red-400 hover:underline">حذف</button>
+                </td>
+            </tr>
+        `).join('') || `<tr><td colspan="6" class="text-center text-slate-500 py-8">لا توجد منتجات</td></tr>`;
+    }
+
+    function openProductForm(id) {
+        const p = id ? allProducts.find(x => x.id === id) : null;
+        document.getElementById('productFormTitle').textContent = p ? 'تعديل المنتج' : 'منتج جديد';
+        document.getElementById('pfId').value = p ? p.id : '';
+        document.getElementById('pfName').value = p ? p.name : '';
+        document.getElementById('pfCategory').value = p ? p.category : 'templates';
+        document.getElementById('pfBadge').value = p && p.badge ? p.badge : '';
+        document.getElementById('pfPrice').value = p ? p.price : '';
+        document.getElementById('pfOldPrice').value = p && p.oldPrice ? p.oldPrice : '';
+        document.getElementById('pfImage').value = p ? p.image : '';
+        document.getElementById('pfDesc').value = p ? p.desc : '';
+        document.getElementById('pfFeatures').value = p ? (p.features || []).join('\n') : '';
+        document.getElementById('pfActive').checked = p ? !!p.active : true;
+        document.getElementById('productModal').classList.add('open');
+    }
+    function closeProductForm() { document.getElementById('productModal').classList.remove('open'); }
+
+    async function saveProduct() {
+        const id = document.getElementById('pfId').value;
+        const payload = {
+            name: document.getElementById('pfName').value.trim(),
+            category: document.getElementById('pfCategory').value,
+            badge: document.getElementById('pfBadge').value || null,
+            price: parseFloat(document.getElementById('pfPrice').value) || 0,
+            oldPrice: parseFloat(document.getElementById('pfOldPrice').value) || null,
+            image: document.getElementById('pfImage').value.trim(),
+            desc: document.getElementById('pfDesc').value.trim(),
+            features: document.getElementById('pfFeatures').value.split('\n').map(s => s.trim()).filter(Boolean),
+            active: document.getElementById('pfActive').checked,
+            rating: 5, sales: 0
+        };
+        if (id) await api(`/api/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        else await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+        closeProductForm();
+        loadProducts();
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('متأكد من حذف المنتج؟')) return;
+        await api(`/api/admin/products/${id}`, { method: 'DELETE' });
+        loadProducts();
+    }
+
+    // ---------------- Support ----------------
+    async function loadTickets() {
+        const tickets = await api('/api/admin/support');
+        const statusMap = { open: 'مفتوحة', answered: 'تم الرد', closed: 'مغلقة' };
+        document.getElementById('ticketsList').innerHTML = tickets.map(t => `
+            <button onclick="openTicket(${t.id})" class="w-full text-right p-4 hover:bg-white/5 transition-colors">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-sm font-medium truncate">${t.subject}</span>
+                    <span class="status-badge status-${t.status}">${statusMap[t.status]}</span>
+                </div>
+                <div class="text-xs text-slate-500">${t.customer_name} · ${t.ticket_number}</div>
+            </button>
+        `).join('') || `<p class="text-sm text-slate-500 text-center py-10">لا توجد تذاكر</p>`;
+    }
+
+    async function openTicket(id) {
+        const { ticket, messages } = await api(`/api/admin/support/${id}`);
+        const statusMap = { open: 'مفتوحة', answered: 'تم الرد', closed: 'مغلقة' };
+        document.getElementById('ticketDetail').innerHTML = `
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="font-medium">${ticket.subject}</h3>
+                    <p class="text-xs text-slate-500 mt-1">${ticket.customer_name} — ${ticket.customer_email} ${ticket.order_number ? '· طلب: ' + ticket.order_number : ''}</p>
+                </div>
+                <select onchange="updateTicketStatus(${ticket.id}, this.value)" class="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs outline-none">
+                    <option value="open" ${ticket.status==='open'?'selected':''}>مفتوحة</option>
+                    <option value="answered" ${ticket.status==='answered'?'selected':''}>تم الرد</option>
+                    <option value="closed" ${ticket.status==='closed'?'selected':''}>مغلقة</option>
+                </select>
+            </div>
+            <div class="space-y-3 mb-4 max-h-80 overflow-y-auto">
+                ${messages.map(m => `
+                    <div class="rounded-xl p-3 text-sm ${m.sender === 'admin' ? 'bg-indigo-500/10 border border-indigo-500/20' : 'bg-white/5'}">
+                        <div class="text-[11px] text-slate-500 mb-1">${m.sender === 'admin' ? 'أنت (الدعم)' : ticket.customer_name}</div>
+                        ${m.message}
+                    </div>
+                `).join('')}
+            </div>
+            <div class="flex gap-2">
+                <input id="adminReplyMsg" placeholder="اكتب ردك للعميل..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none">
+                <button onclick="sendAdminReply(${ticket.id})" class="bg-white text-black text-sm font-semibold px-5 rounded-xl">إرسال</button>
+            </div>
+        `;
+    }
+
+    async function sendAdminReply(id) {
+        const input = document.getElementById('adminReplyMsg');
+        const message = input.value.trim();
+        if (!message) return;
+        await api(`/api/admin/support/${id}/reply`, { method: 'POST', body: JSON.stringify({ message }) });
+        openTicket(id);
+        loadTickets();
+    }
+
+    async function updateTicketStatus(id, status) {
+        await api(`/api/admin/support/${id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+        loadTickets();
+    }
+
+    // ---------------- Settings ----------------
+    async function loadSettingsForm() {
+        const s = await fetch(API_BASE + '/api/settings').then(r => r.json());
+        document.getElementById('setStoreName').value = s.store_name || '';
+        document.getElementById('setCurrency').value = s.currency || '';
+        document.getElementById('setContactEmail').value = s.contact_email || '';
+        document.getElementById('setContactPhone').value = s.contact_phone || '';
+        document.getElementById('setDiscountCode').value = s.discount_code || '';
+        document.getElementById('setBannerText').value = s.banner_text || '';
+    }
+
+    async function saveSettings() {
+        await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({
+            store_name: document.getElementById('setStoreName').value,
+            currency: document.getElementById('setCurrency').value,
+            contact_email: document.getElementById('setContactEmail').value,
+            contact_phone: document.getElementById('setContactPhone').value,
+            discount_code: document.getElementById('setDiscountCode').value,
+            banner_text: document.getElementById('setBannerText').value,
+        })});
+        const el = document.getElementById('setSuccess');
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2500);
+    }
+
+    async function changePassword() {
+        const new_password = document.getElementById('newPassword').value;
+        const el = document.getElementById('pwMsg');
+        try {
+            await api('/api/admin/change-password', { method: 'POST', body: JSON.stringify({ new_password }) });
+            el.textContent = 'تم تحديث كلمة المرور ✓';
+            el.className = 'text-xs text-emerald-400';
+            el.classList.remove('hidden');
+            document.getElementById('newPassword').value = '';
+        } catch (e) {
+            el.textContent = e.message;
+            el.className = 'text-xs text-red-400';
+            el.classList.remove('hidden');
+        }
+    }
+
+    // ---------------- Boot ----------------
+    if (TOKEN) {
+        api('/api/admin/stats').then(showApp).catch(() => { localStorage.removeItem('admin_token'); TOKEN = ''; });
+    }
+    document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
